@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#EAF2F0">
+<title>혈당 지킴 달력</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#EAF2F0; --surface:#FFFFFF; --ink:#12343B; --muted:#5E7A7F; --line:#CFDFDB;
+  --fill:#3BA67A; --fill-soft:#BFE5D2; --today:#12343B; --warn:#C2683A; --sheet:#FFFFFF; --chip:#F2F7F5;
+  color-scheme: light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0E1D20; --surface:#16292D; --ink:#E4F0EC; --muted:#8FA9A6; --line:#27403F;
+    --fill:#4CC08F; --fill-soft:#24493C; --today:#E4F0EC; --warn:#E39468; --sheet:#16292D; --chip:#1D3438;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0E1D20; --surface:#16292D; --ink:#E4F0EC; --muted:#8FA9A6; --line:#27403F;
+  --fill:#4CC08F; --fill-soft:#24493C; --today:#E4F0EC; --warn:#E39468; --sheet:#16292D; --chip:#1D3438;
+  color-scheme: dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:"IBM Plex Sans KR",-apple-system,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
+  -webkit-tap-highlight-color:transparent;line-height:1.5}
+main{max-width:520px;margin:0 auto;padding:20px 16px 40px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+h1{font-size:1.7rem;font-weight:700;letter-spacing:-0.02em;margin:0;line-height:1.2}
+.navbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font-size:1.2rem;cursor:pointer;display:grid;place-items:center}
+.navbtn:disabled{opacity:.35}
+.navbtn:focus-visible,.cell:focus-visible,.item:focus-visible,button:focus-visible{outline:2px solid var(--fill);outline-offset:2px}
+.sub{color:var(--muted);font-size:.92rem;margin:6px 0 18px}
+.stats{display:flex;gap:10px;margin-bottom:18px}
+.stat{flex:1;background:var(--surface);border-radius:14px;padding:12px 14px}
+.stat b{display:block;font-size:1.5rem;font-weight:700;letter-spacing:-0.02em}
+.stat span{font-size:.8rem;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;text-align:center;font-size:.78rem;color:var(--muted)}
+.week div:first-child{color:var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cell{position:relative;aspect-ratio:1/1.15;border-radius:12px;background:var(--surface);border:none;padding:0;
+  overflow:hidden;cursor:pointer;color:var(--ink);font:inherit}
+.cell .liq{position:absolute;left:0;right:0;bottom:0;background:var(--fill-soft);transition:height .35s ease}
+.cell.full .liq{background:var(--fill)}
+.cell .num{position:relative;z-index:1;display:block;padding:6px 0 0;font-size:.95rem;font-weight:600}
+.cell.full .num{color:#fff}
+.cell .cnt{position:absolute;z-index:1;bottom:5px;left:0;right:0;font-size:.66rem;color:var(--muted)}
+.cell.full .cnt{color:rgba(255,255,255,.9)}
+.cell.today{box-shadow:inset 0 0 0 2px var(--today)}
+.cell.future{opacity:.4;cursor:default}
+.cell.blank{background:transparent;cursor:default}
+.legend{display:flex;gap:14px;font-size:.78rem;color:var(--muted);margin-top:12px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+.todaybtn{width:100%;margin-top:20px;padding:15px;border-radius:14px;border:none;background:var(--ink);color:var(--bg);
+  font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
+.note{font-size:.78rem;color:var(--muted);margin-top:18px}
+.sync{font-size:.75rem;color:var(--muted);text-align:right;min-height:1.2em;margin-top:6px}
+
+/* reward */
+.reward{background:var(--surface);border-radius:16px;padding:14px;margin-bottom:18px;border:2px dashed var(--line)}
+.reward.won{border:2px solid var(--warn);background:linear-gradient(135deg,var(--surface),var(--chip))}
+.rw-head{display:flex;gap:12px;align-items:center}
+.rw-ic{font-size:2rem;filter:grayscale(1);opacity:.55;transition:all .3s}
+.reward.won .rw-ic{filter:none;opacity:1}
+.rw-head b{display:block;font-size:1rem}
+.rw-head small{color:var(--muted);font-size:.8rem}
+.reward.won .rw-head b{color:var(--warn)}
+.rw-dots{display:flex;gap:8px;margin-top:12px}
+.rw-dot{flex:1;text-align:center;font-size:.72rem;color:var(--muted)}
+.rw-dot i{display:block;height:8px;border-radius:4px;background:var(--line);margin-bottom:4px}
+.rw-dot.ok i{background:var(--fill)}
+.rw-dot.miss i{background:var(--warn);opacity:.45}
+
+/* section cards (HbA1c, backup) */
+.card{background:var(--surface);border-radius:16px;padding:16px 14px;margin-top:18px}
+.card h2{font-size:1rem;font-weight:700;margin:0;letter-spacing:-0.01em}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:10px}
+.card-sub{font-size:.8rem;color:var(--muted);margin:0 0 12px}
+.pill{flex:none;font-size:.72rem;color:var(--muted);background:var(--chip);border-radius:999px;padding:3px 9px}
+.a1c-main{display:flex;align-items:baseline;gap:4px;margin:0 0 12px;flex-wrap:wrap}
+.a1c-main b{font-size:2.4rem;font-weight:700;letter-spacing:-0.03em;line-height:1.05}
+.a1c-main .unit{font-size:1rem;font-weight:600;color:var(--muted);margin-right:8px}
+.a1c-badge{font-size:.72rem;font-weight:600;padding:4px 9px;border-radius:999px;background:var(--fill-soft);color:var(--ink)}
+.a1c-badge.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
+.a1c-badge.none{background:var(--chip);color:var(--muted);font-weight:500}
+.a1c-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.a1c-cell{background:var(--chip);border-radius:12px;padding:9px 11px}
+.a1c-cell span{display:block;font-size:.72rem;color:var(--muted)}
+.a1c-cell b{font-size:1.02rem;font-weight:600;letter-spacing:-0.01em}
+.a1c-cell small{display:block;font-size:.7rem;color:var(--muted);margin-top:1px}
+.a1c-note{font-size:.76rem;color:var(--muted);margin:10px 0 0}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.btn{flex:1 1 44%;min-width:0;padding:13px 10px;border-radius:13px;border:1px solid var(--line);background:var(--chip);
+  color:var(--ink);font:inherit;font-weight:600;font-size:.9rem;cursor:pointer}
+.btn:active{opacity:.7}
+.bk-msg{font-size:.78rem;color:var(--muted);margin:10px 0 0;min-height:1.15em;word-break:keep-all}
+.bk-msg.ok{color:var(--ink)}
+.bk-msg.err{color:var(--warn)}
+.undo{border:none;background:none;padding:0;margin:0;color:var(--ink);font:inherit;font-size:.78rem;
+  font-weight:600;text-decoration:underline;cursor:pointer}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(5,20,22,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:var(--sheet);border-radius:22px 22px 0 0;
+  max-height:88vh;overflow-y:auto;transform:translateY(105%);transition:transform .3s ease;
+  padding:10px 18px calc(22px + env(safe-area-inset-bottom,0px));max-width:560px;margin:0 auto}
+.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{font-size:1.25rem;margin:0 0 2px;letter-spacing:-0.01em}
+.sheet .prog{font-size:.85rem;color:var(--muted);margin-bottom:14px}
+.item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--chip);border:none;border-radius:14px;
+  padding:13px 14px;margin-bottom:8px;cursor:pointer;color:var(--ink);font:inherit}
+.item .ic{font-size:1.35rem;width:28px;text-align:center}
+.item .tx{flex:1}
+.item .tx b{display:block;font-weight:600;font-size:.98rem}
+.item .tx small{color:var(--muted);font-size:.8rem}
+.box{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;flex:none;transition:all .2s}
+.item.on .box{background:var(--fill);border-color:var(--fill)}
+.item.on .box::after{content:"";width:10px;height:6px;border:solid #fff;border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.item.on .tx b{text-decoration:line-through;text-decoration-color:var(--fill);text-decoration-thickness:2px}
+.gl{display:flex;gap:10px;margin:14px 0 4px}
+.gl label{flex:1;font-size:.8rem;color:var(--muted)}
+.gl input{display:block;width:100%;margin-top:4px;padding:12px;border-radius:12px;border:1px solid var(--line);background:var(--surface);
+  color:var(--ink);font:inherit;font-size:1.05rem}
+.ghint{font-size:.75rem;color:var(--muted);margin:2px 0 14px}
+.close{width:100%;padding:14px;border-radius:14px;border:none;background:var(--ink);color:var(--bg);font:inherit;font-weight:600;font-size:1rem;cursor:pointer}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <button class="navbtn" id="prev" aria-label="이전 달">‹</button>
+    <h1 id="title">2026년 10월</h1>
+    <button class="navbtn" id="next" aria-label="다음 달">›</button>
+  </header>
+  <p class="sub">하루 9가지를 채우면 칸이 가득 차요.</p>
+
+  <div class="stats">
+    <div class="stat"><b id="rate">0%</b><span>이번 달 달성률</span></div>
+    <div class="stat"><b id="full">0일</b><span>모두 한 날</span></div>
+    <div class="stat"><b id="streak">0일</b><span>연속 7개 이상</span></div>
+  </div>
+
+  <section class="reward" id="reward" aria-live="polite">
+    <div class="rw-head"><span class="rw-ic">🍜</span><div><b id="rwTitle">주말 라면 보상</b><small id="rwSub">평일 5일 중 4일, 하루 7개 이상 지키면 주말에 라면 1개!</small></div></div>
+    <div class="rw-dots" id="rwDots"></div>
+  </section>
+
+  <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend">
+    <span><i style="background:var(--fill-soft)"></i>진행 중</span>
+    <span><i style="background:var(--fill)"></i>모두 완료</span>
+    <span><i style="box-shadow:inset 0 0 0 2px var(--today)"></i>오늘</span>
+  </div>
+
+  <button class="todaybtn" id="openToday">오늘 체크하기</button>
+  <div class="sync" id="sync"></div>
+
+  <section class="card" id="a1cCard" aria-live="polite">
+    <div class="card-head">
+      <h2>예상 당화혈색소 (HbA1c)</h2>
+      <span class="pill">최근 90일</span>
+    </div>
+    <div class="a1c-main">
+      <b id="a1cValue">–</b>
+      <span class="unit" id="a1cUnit">%</span>
+      <span class="a1c-badge none" id="a1cBadge">기록 없음</span>
+    </div>
+    <div class="a1c-grid">
+      <div class="a1c-cell"><span>공복 평균</span><b id="a1cFast">–</b></div>
+      <div class="a1c-cell"><span>식후 2시간 평균</span><b id="a1cPost">–</b></div>
+      <div class="a1c-cell"><span>전체 평균</span><b id="a1cAvg">–</b></div>
+      <div class="a1c-cell"><span>기록 수</span><b id="a1cCount">0개</b><small id="a1cCountSub"></small></div>
+    </div>
+    <p class="a1c-note" id="a1cNote">최근 90일 혈당 기록으로 계산해요.</p>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>기록 백업</h2>
+      <span class="pill">JSON</span>
+    </div>
+    <p class="card-sub">이 기기에 저장된 모든 달의 기록을 파일로 보관하고, 새 기기에서 그대로 불러올 수 있어요.</p>
+    <div class="btns">
+      <button class="btn" id="exportBtn" type="button">백업 파일 저장 (JSON)</button>
+      <button class="btn" id="importBtn" type="button">백업 불러오기</button>
+      <input type="file" id="importInput" accept=".json,application/json" hidden>
+    </div>
+    <p class="bk-msg" id="bkMsg" aria-live="polite"></p>
+  </section>
+
+  <p class="note">혈당 수치는 기록용이에요. 저혈당 증상(식은땀, 떨림, 어지러움)이 있으면 바로 당을 섭취하고, 약 조절은 꼭 주치의와 상의하세요.</p>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="grab"></div>
+  <h2 id="sheetTitle">10월 27일</h2>
+  <div class="prog" id="sheetProg">0 / 7</div>
+  <div id="items"></div>
+  <div class="gl">
+    <label>공복 혈당<input id="gFast" type="number" inputmode="numeric" placeholder="mg/dL"></label>
+    <label>식후 2시간<input id="gPost" type="number" inputmode="numeric" placeholder="mg/dL"></label>
+  </div>
+  <p class="ghint">일반적인 목표: 공복 80–130, 식후 2시간 180 미만 (개인 목표는 주치의 기준)</p>
+  <button class="close" id="closeSheet">저장하고 닫기</button>
+</section>
+
+<script>
+const ITEMS = [
+  {id:"med",   ic:"🌅", t:"아침 약 먹기",           s:"제미다파정 · 아침 식사 때"},
+  {id:"medPM", ic:"💊", t:"저녁 약 먹기",           s:"메트포르민 + 페바로에프 · 저녁 식사 때"},
+  {id:"sweet", ic:"🥤", t:"단 것·밀가루 안 먹기",   s:"물이나 무가당 차로 바꾸기"},
+  {id:"plate", ic:"🥗", t:"채소 먼저, 저녁은 가볍게", s:"점심은 든든히, 저녁은 줄이기"},
+  {id:"walkL", ic:"☀️", t:"점심 먹고 걷기",         s:"식후 10–20분"},
+  {id:"walk",  ic:"🚶", t:"저녁 먹고 걷기",         s:"식후 10–20분"},
+  {id:"bg",    ic:"🩸", t:"혈당 재기",              s:"공복 또는 식후 2시간"},
+  {id:"sleep", ic:"🌙", t:"7시간 자기",             s:"늦은 밤 야식은 피하기"},
+  {id:"drink", ic:"🚭", t:"술·담배 쉬기",           s:"오늘 하루는 쉬어가기"},
+];
+const N = ITEMS.length;
+const GOAL = 7;   // 하루 이 개수 이상이면 "잘 지킨 날"
+const NEED = 4;   // 평일 중 잘 지킨 날이 이만큼이면 주말 라면
+const A1C_DAYS = 90;   // 예상 당화혈색소 계산 구간 (오늘 포함 최근 90일)
+const A1C_MIN = 5;     // 이 개수 미만이면 계산하지 않음
+const now = new Date();
+const todayKey = ymd(now);
+let view = {y: now.getFullYear(), m: now.getMonth()};
+let months = {};          // "YYYY-MM" -> {days:{ "D": {checks:{}, fast, post}}}
+let db = null, uid = null, openDay = null, saveTimer = null;
+let undoBackup = null;    // 방금 불러오기 직전 상태 (되돌리기용)
+
+function pad(n){return String(n).padStart(2,"0")}
+function ym(y,m){return y+"-"+pad(m+1)}
+function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function monthData(key){ if(!months[key]) months[key] = {days:{}}; return months[key]; }
+function dayData(key, d){ const md = monthData(key); if(!md.days[d]) md.days[d] = {checks:{}}; return md.days[d]; }
+function doneCount(dd){ return dd ? ITEMS.filter(i=>dd.checks && dd.checks[i.id]).length : 0; }
+function monthKeyFromLS(k){ return k.indexOf("dangcheck:") === 0 ? k.slice(10) : null; }
+
+/* ---------- storage ---------- */
+function lsGet(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function lsSet(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
+
+function loadLocal(key){ const v = lsGet("dangcheck:"+key); if(v && v.days) months[key] = v; }
+
+async function loadRemote(key){
+  if(!db || !uid) return;
+  try{
+    const snap = await db.collection("data/users/"+uid).doc("m-"+key).get();
+    if(snap.exists){
+      const d = snap.data();
+      if(d && d.days){ months[key] = {days: JSON.parse(JSON.stringify(d.days))}; lsSet("dangcheck:"+key, months[key]); render(); }
+    }
+  }catch(e){ setSync("기기에만 저장 중"); }
+}
+
+function scheduleSave(key){
+  lsSet("dangcheck:"+key, months[key]);
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(()=>saveRemote(key), 700);
+}
+async function saveRemote(key){
+  if(!db || !uid){ setSync("이 기기에 저장됨"); return; }
+  try{
+    await db.collection("data/users/"+uid).doc("m-"+key).set({days: months[key].days, updated: Date.now()});
+    setSync("저장됨");
+  }catch(e){ setSync("이 기기에 저장됨"); }
+}
+function setSync(t){ document.getElementById("sync").textContent = t; }
+
+/* ---------- render ---------- */
+function render(){
+  const key = ym(view.y, view.m);
+  if(!months[key]) loadLocal(key);
+  const md = monthData(key);
+  document.getElementById("title").textContent = view.y+"년 "+(view.m+1)+"월";
+  const first = new Date(view.y, view.m, 1).getDay();
+  const last = new Date(view.y, view.m+1, 0).getDate();
+  const grid = document.getElementById("grid");
+  grid.innerHTML = "";
+  for(let i=0;i<first;i++){ const b=document.createElement("div"); b.className="cell blank"; grid.appendChild(b); }
+
+  let sumDone=0, pastDays=0, fullDays=0;
+  for(let d=1; d<=last; d++){
+    const date = new Date(view.y, view.m, d);
+    const k = ymd(date);
+    const future = k > todayKey;
+    const c = doneCount(md.days[d]);
+    if(!future){ pastDays++; sumDone += c; if(c===N) fullDays++; }
+    const btn = document.createElement("button");
+    btn.className = "cell" + (k===todayKey?" today":"") + (future?" future":"") + (c===N?" full":"");
+    btn.setAttribute("aria-label", (view.m+1)+"월 "+d+"일, "+c+"개 완료");
+    btn.innerHTML = '<div class="liq" style="height:'+(c/N*100)+'%"></div><span class="num">'+d+'</span>'+
+      (c>0 && c<N ? '<span class="cnt">'+c+'/'+N+'</span>' : (c===N?'<span class="cnt">완료</span>':''));
+    if(future) btn.disabled = true; else btn.onclick = ()=>openSheet(d);
+    grid.appendChild(btn);
+  }
+  document.getElementById("rate").textContent = pastDays ? Math.round(sumDone/(pastDays*N)*100)+"%" : "–";
+  document.getElementById("full").textContent = fullDays+"일";
+  document.getElementById("streak").textContent = streak()+"일";
+  renderReward();
+  renderA1c();
+
+  const isThisMonth = view.y===now.getFullYear() && view.m===now.getMonth();
+  document.getElementById("next").disabled = isThisMonth;
+  document.getElementById("openToday").style.display = isThisMonth ? "" : "none";
+}
+
+function streak(){
+  // consecutive days (ending today, or yesterday if today not yet ≥5) with ≥5 items
+  let s=0; const d=new Date(now);
+  const ok = (dt)=>{ const key=ym(dt.getFullYear(),dt.getMonth()); if(!months[key]) loadLocal(key);
+    const dd = months[key] && months[key].days[dt.getDate()]; return doneCount(dd)>=GOAL; };
+  if(!ok(d)) d.setDate(d.getDate()-1);
+  for(let i=0;i<400;i++){ if(ok(d)){ s++; d.setDate(d.getDate()-1);} else break; }
+  return s;
+}
+
+/* ---------- weekend ramen reward ---------- */
+function renderReward(){
+  const dow = now.getDay();
+  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((dow+6)%7));
+  let good=0, passed=0, html="";
+  for(let i=0;i<5;i++){
+    const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+i);
+    const k = ymd(x); let cls="";
+    if(k <= todayKey){
+      const key = ym(x.getFullYear(), x.getMonth()); if(!months[key]) loadLocal(key);
+      const dd = months[key] && months[key].days[x.getDate()];
+      if(doneCount(dd) >= GOAL){ good++; cls="ok"; } else if(k < todayKey){ cls="miss"; }
+      passed++;
+    }
+    html += '<div class="rw-dot '+cls+'"><i></i>'+"월화수목금"[i]+'</div>';
+  }
+  document.getElementById("rwDots").innerHTML = html;
+  const box = document.getElementById("reward"), t = document.getElementById("rwTitle"), s = document.getElementById("rwSub");
+  const missed = [...document.querySelectorAll(".rw-dot.miss")].length;
+  if(good >= NEED){
+    box.classList.add("won");
+    t.textContent = "주말 라면 1개 획득!";
+    s.textContent = "이번 주 정말 잘했어요. 먹고 나서 꼭 걷기 잊지 마세요.";
+  } else {
+    box.classList.remove("won");
+    t.textContent = "주말 라면 보상 · "+good+" / "+NEED+"일";
+    s.textContent = (missed > 5-NEED)
+      ? "이번 주는 아쉽지만, 다음 주에 다시 도전해요!"
+      : "평일 5일 중 "+NEED+"일, 하루 "+GOAL+"개 이상 지키면 주말에 라면 1개!";
+  }
+}
+
+/* ---------- 예상 당화혈색소 (HbA1c) ---------- */
+function validBg(v){
+  const n = (typeof v === "number") ? v : parseFloat(v);
+  if(!isFinite(n)) return null;
+  return (n >= 10 && n <= 1000) ? n : null;   // 오타로 보이는 값은 계산에서 제외
+}
+function mean(arr){ return arr.length ? arr.reduce((a,b)=>a+b,0)/arr.length : null; }
+
+// localStorage의 dangcheck:YYYY-MM 전체를 훑어 최근 90일(오늘 포함) 기록을 모은다
+function a1cScan(){
+  const end = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = new Date(end); start.setDate(start.getDate() - (A1C_DAYS - 1));
+  const startKey = ymd(start), endKey = todayKey;
+  const keys = {};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const mk = monthKeyFromLS(localStorage.key(i) || "");
+      if(mk && /^\d{4}-\d{2}$/.test(mk)) keys[mk] = true;
+    }
+  }catch(e){}
+  Object.keys(months).forEach(k=>{ if(/^\d{4}-\d{2}$/.test(k)) keys[k] = true; });
+
+  const fast = [], post = [];
+  let days = 0;
+  Object.keys(keys).forEach(key=>{
+    let data = months[key];
+    if(!data || !data.days) data = lsGet("dangcheck:"+key);
+    if(!data || !data.days) return;
+    const y = parseInt(key.slice(0,4),10), m = parseInt(key.slice(5,7),10) - 1;
+    if(!(y > 1900 && m >= 0 && m <= 11)) return;
+    const last = new Date(y, m+1, 0).getDate();
+    for(let d=1; d<=last; d++){
+      const k = y+"-"+pad(m+1)+"-"+pad(d);
+      if(k < startKey || k > endKey) continue;
+      const dd = data.days[d];
+      if(!dd) continue;
+      const f = validBg(dd.fast), p = validBg(dd.post);
+      if(f != null) fast.push(f);
+      if(p != null) post.push(p);
+      if(f != null || p != null) days++;
+    }
+  });
+
+  const all = fast.concat(post);
+  const avg = mean(all), avgFast = mean(fast), avgPost = mean(post);
+  const a1c = (all.length >= A1C_MIN && avg != null) ? Math.round(((avg + 46.7) / 28.7) * 10) / 10 : null;
+  return {fast:fast, post:post, fastCount:fast.length, postCount:post.length, total:all.length,
+          days:days, avg:avg, avgFast:avgFast, avgPost:avgPost, a1c:a1c};
+}
+
+function renderA1c(){
+  const s = a1cScan();
+  const val = document.getElementById("a1cValue");
+  const unit = document.getElementById("a1cUnit");
+  const badge = document.getElementById("a1cBadge");
+  const note = document.getElementById("a1cNote");
+  const mg = (v)=> v==null ? "–" : Math.round(v)+" mg/dL";
+
+  document.getElementById("a1cFast").textContent = mg(s.avgFast);
+  document.getElementById("a1cPost").textContent = mg(s.avgPost);
+  document.getElementById("a1cAvg").textContent = mg(s.avg);
+  document.getElementById("a1cCount").textContent = s.total+"개";
+  document.getElementById("a1cCountSub").textContent =
+    s.total ? "공복 "+s.fastCount+" · 식후 "+s.postCount : "";
+
+  const few = (s.fastCount===0 || s.postCount===0)
+    ? " " + (s.fastCount===0 ? "공복" : "식후 2시간") + " 기록이 없어 평균이 한쪽으로 치우칠 수 있어요."
+    : "";
+
+  if(s.total === 0){
+    val.textContent = "–";
+    unit.style.display = "none";
+    badge.className = "a1c-badge none";
+    badge.textContent = "기록 없음";
+    note.textContent = "아직 최근 90일 혈당 기록이 없어요. 날짜를 눌러 공복·식후 혈당을 입력하면 여기에 예상 당화혈색소가 나타나요.";
+    return;
+  }
+  if(s.a1c == null){
+    val.textContent = "–";
+    unit.style.display = "none";
+    badge.className = "a1c-badge none";
+    badge.textContent = "기록 부족";
+    note.textContent = "지금까지 "+s.total+"개 기록됐어요 (공복 "+s.fastCount+" · 식후 "+s.postCount+"). "
+      + A1C_MIN + "개 이상부터 예상 당화혈색소를 계산해요. 공복과 식후 2시간을 고르게 기록할수록 정확해져요.";
+    return;
+  }
+
+  val.textContent = s.a1c.toFixed(1);
+  unit.style.display = "";
+  if(s.a1c >= 6.5){ badge.className = "a1c-badge warn"; badge.textContent = "당뇨 범위 · 참고용"; }
+  else if(s.a1c >= 5.7){ badge.className = "a1c-badge warn"; badge.textContent = "전단계 범위 · 참고용"; }
+  else { badge.className = "a1c-badge"; badge.textContent = "정상 범위 · 참고용"; }
+  note.textContent = "최근 90일 기록 "+s.total+"개("+s.days+"일)로 계산한 예상치예요."+few
+    + " 실제 당화혈색소는 병원 검사로만 확인할 수 있어요.";
+}
+
+/* ---------- 기록 백업 ---------- */
+function collectBackup(){
+  const data = {};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k = localStorage.key(i) || "";
+      if(k.indexOf("dangcheck:") !== 0) continue;
+      if(!/^dangcheck:\d{4}-\d{2}$/.test(k)) continue;
+      const v = lsGet(k);
+      if(v && v.days && typeof v.days === "object") data[k] = v;
+    }
+  }catch(e){}
+  return data;
+}
+function countRecordDays(data){
+  let n = 0;
+  Object.keys(data).forEach(k=>{
+    const days = data[k].days || {};
+    Object.keys(days).forEach(d=>{
+      const dd = days[d];
+      if(dd && ((dd.checks && Object.keys(dd.checks).length) || dd.fast != null || dd.post != null)) n++;
+    });
+  });
+  return n;
+}
+function setBk(text, cls, showUndo){
+  const el = document.getElementById("bkMsg");
+  el.className = "bk-msg" + (cls ? " " + cls : "");
+  el.textContent = "";
+  el.appendChild(document.createTextNode(text));
+  if(showUndo){
+    el.appendChild(document.createTextNode(" "));
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "undo"; b.textContent = "되돌리기";
+    b.onclick = undoImport;
+    el.appendChild(b);
+  }
+}
+
+function exportBackup(){
+  const data = collectBackup();
+  const n = Object.keys(data).length;
+  if(!n){
+    setBk("아직 백업할 기록이 없어요. 체크를 하나라도 저장한 뒤 다시 눌러 주세요.", "err");
+    return;
+  }
+  const payload = {app:"혈당 지킴 달력", version:2, exportedAt:new Date().toISOString(), data:data};
+  let url = "";
+  try{
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+    url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "혈당지킴_백업_" + ymd(new Date()) + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+  }catch(e){
+    setBk("백업 파일을 만들지 못했어요. 브라우저를 새로 열고 다시 시도해 주세요.", "err");
+    return;
+  }
+  setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 4000);
+  setBk("백업 파일을 저장했어요 — "+n+"개월 · "+countRecordDays(data)+"일 기록.", "ok");
+}
+
+// 백업 파일 검증: dangcheck:YYYY-MM 키와 그 안의 기록만 남기고 나머지는 버린다
+function sanitizeMonth(v){
+  if(!v || typeof v !== "object" || !v.days || typeof v.days !== "object") return null;
+  const out = {};
+  Object.keys(v.days).forEach(d=>{
+    if(!/^\d{1,2}$/.test(d)) return;
+    const dn = parseInt(d,10);
+    if(!(dn >= 1 && dn <= 31)) return;
+    const src = v.days[d];
+    if(!src || typeof src !== "object") return;
+    const day = {};
+    if(src.checks && typeof src.checks === "object"){
+      const checks = {};
+      ITEMS.forEach(it=>{ if(src.checks[it.id] === true) checks[it.id] = true; });
+      if(Object.keys(checks).length) day.checks = checks;
+    }
+    const f = validBg(src.fast), p = validBg(src.post);
+    if(f != null) day.fast = f;
+    if(p != null) day.post = p;
+    if(day.checks || day.fast != null || day.post != null) out[dn] = day;
+  });
+  return out;
+}
+function normalizeBackup(raw){
+  if(!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("invalid");
+  const src = (raw.data && typeof raw.data === "object" && !Array.isArray(raw.data)) ? raw.data : raw;
+  const out = {};
+  Object.keys(src).forEach(k=>{
+    const mk = monthKeyFromLS(k);
+    if(!mk || !/^\d{4}-(0[1-9]|1[0-2])$/.test(mk)) return;
+    const days = sanitizeMonth(src[k]);
+    if(days && Object.keys(days).length) out["dangcheck:"+mk] = {days:days};
+  });
+  return out;
+}
+function reloadAll(){
+  months = {};
+  render();
+}
+
+function importBackup(parsed){
+  let data;
+  try{ data = normalizeBackup(parsed); }
+  catch(e){ setBk("파일 형식이 맞지 않아요. 혈당 지킴에서 내보낸 JSON 백업 파일인지 확인해 주세요.", "err"); return; }
+
+  const keys = Object.keys(data);
+  if(!keys.length){
+    setBk("불러올 기록을 찾지 못했어요. 혈당 지킴에서 내보낸 JSON 백업 파일인지 확인해 주세요.", "err");
+    return;
+  }
+  const overwrite = keys.filter(k=>{
+    const v = lsGet(k);
+    return v && v.days && Object.keys(v.days).length > 0;
+  });
+  if(overwrite.length){
+    const ok = confirm("이 기기에 이미 기록이 있는 "+overwrite.length+"개월이 백업 파일 내용으로 바뀝니다. 계속할까요?");
+    if(!ok){ setBk("불러오기를 취소했어요. 기존 기록은 그대로예요.", ""); return; }
+  }
+
+  const before = collectBackup();
+  let failed = false;
+  keys.forEach(k=>{ if(!lsSet(k, data[k])) failed = true; });
+  if(failed){
+    setBk("저장 공간이 부족해 일부 기록을 저장하지 못했어요. 브라우저 저장 공간을 확인해 주세요.", "err");
+    return;
+  }
+  keys.forEach(k=>{ months[k.slice(10)] = data[k]; });
+  undoBackup = {before:before, keys:keys};
+  reloadAll();
+  setBk("백업을 불러왔어요 — "+keys.length+"개월 · "+countRecordDays(data)+"일 기록.", "ok", true);
+}
+
+function undoImport(){
+  if(!undoBackup) return;
+  const {before, keys} = undoBackup;
+  try{
+    keys.forEach(k=>{ if(!(k in before)) localStorage.removeItem(k); });
+    Object.keys(before).forEach(k=> lsSet(k, before[k]));
+  }catch(e){}
+  undoBackup = null;
+  reloadAll();
+  setBk("불러오기를 되돌렸어요. 불러오기 전 기록으로 돌아갔어요.", "ok");
+}
+
+/* ---------- sheet ---------- */
+function openSheet(d){
+  openDay = d;
+  const key = ym(view.y, view.m);
+  const dd = dayData(key, d);
+  const wd = "일월화수목금토"[new Date(view.y, view.m, d).getDay()];
+  document.getElementById("sheetTitle").textContent = (view.m+1)+"월 "+d+"일 ("+wd+")";
+  const box = document.getElementById("items");
+  box.innerHTML = "";
+  ITEMS.forEach(it=>{
+    const b = document.createElement("button");
+    b.className = "item" + (dd.checks[it.id] ? " on" : "");
+    b.setAttribute("aria-pressed", !!dd.checks[it.id]);
+    b.innerHTML = '<span class="ic">'+it.ic+'</span><span class="tx"><b>'+it.t+'</b><small>'+it.s+'</small></span><span class="box"></span>';
+    b.onclick = ()=>{
+      dd.checks[it.id] = !dd.checks[it.id];
+      if(!dd.checks[it.id]) delete dd.checks[it.id];
+      b.classList.toggle("on", !!dd.checks[it.id]);
+      b.setAttribute("aria-pressed", !!dd.checks[it.id]);
+      updateProg(dd); render(); scheduleSave(key);
+    };
+    box.appendChild(b);
+  });
+  document.getElementById("gFast").value = dd.fast ?? "";
+  document.getElementById("gPost").value = dd.post ?? "";
+  updateProg(dd);
+  document.getElementById("scrim").classList.add("on");
+  document.getElementById("sheet").classList.add("on");
+}
+function updateProg(dd){
+  const c = doneCount(dd);
+  document.getElementById("sheetProg").textContent = c+" / "+N+" 완료" + (c===N ? " · 오늘 정말 잘했어요" : "");
+}
+function closeSheet(){
+  if(openDay!=null){
+    const key = ym(view.y, view.m);
+    const dd = dayData(key, openDay);
+    const f = parseInt(document.getElementById("gFast").value,10);
+    const p = parseInt(document.getElementById("gPost").value,10);
+    const nf = isNaN(f)?undefined:f, np = isNaN(p)?undefined:p;
+    if(nf!==dd.fast || np!==dd.post){
+      if(nf===undefined) delete dd.fast; else dd.fast=nf;
+      if(np===undefined) delete dd.post; else dd.post=np;
+      scheduleSave(key);
+    }
+  }
+  openDay = null;
+  document.getElementById("scrim").classList.remove("on");
+  document.getElementById("sheet").classList.remove("on");
+  render();
+}
+
+document.getElementById("closeSheet").onclick = closeSheet;
+document.getElementById("scrim").onclick = closeSheet;
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && openDay!=null) closeSheet(); });
+document.getElementById("openToday").onclick = ()=>openSheet(now.getDate());
+document.getElementById("prev").onclick = ()=>{ view.m--; if(view.m<0){view.m=11;view.y--;} render(); loadRemote(ym(view.y,view.m)); };
+document.getElementById("next").onclick = ()=>{ view.m++; if(view.m>11){view.m=0;view.y++;} render(); loadRemote(ym(view.y,view.m)); };
+
+/* ---------- backup buttons ---------- */
+document.getElementById("exportBtn").onclick = exportBackup;
+const importInput = document.getElementById("importInput");
+document.getElementById("importBtn").onclick = ()=>{ importInput.value = ""; importInput.click(); };
+importInput.onchange = ()=>{
+  const file = importInput.files && importInput.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ()=>{
+    let parsed = null;
+    try{ parsed = JSON.parse(String(reader.result)); }
+    catch(e){ setBk("파일을 읽을 수 없어요. 혈당 지킴에서 내보낸 JSON 파일인지 확인해 주세요.", "err"); return; }
+    try{ importBackup(parsed); }
+    catch(e){ setBk("백업을 불러오지 못했어요. 파일을 다시 확인해 주세요.", "err"); }
+  };
+  reader.onerror = ()=>{ setBk("파일을 읽지 못했어요. 다시 시도해 주세요.", "err"); };
+  reader.readAsText(file, "utf-8");
+  importInput.value = "";
+};
+
+render();
+setBk("백업 파일은 이 브라우저의 기록 전체를 담아요.", "");
+
+/* ---------- connect account storage (optional) ---------- */
+(async ()=>{
+  try{
+    if(!window.claude || typeof window.claude.use !== "function"){ setSync("이 기기에 저장됨"); return; }
+    const [d, u] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    if(d && u){
+      const id = await u.id();
+      if(id){ db = d; uid = id; setSync("계정에 저장 중");
+        await loadRemote(ym(view.y, view.m));
+        const pm = new Date(now.getFullYear(), now.getMonth()-1, 1);
+        await loadRemote(ym(pm.getFullYear(), pm.getMonth()));
+        render(); setSync("계정에 저장됨"); return; }
+    }
+    setSync("이 기기에 저장됨");
+  }catch(e){ setSync("이 기기에 저장됨"); }
+})();
+</script>
+</body>
+</html>
