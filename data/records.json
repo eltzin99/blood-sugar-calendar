@@ -1,179 +1,182 @@
 {
- "2026-12": {
-  "days": {
-   "1": {
-    "checks": {
-     "sleep": true,
-     "bg": true,
-     "walk": true,
-     "med": true,
-     "medPM": true
-    },
-    "fast": 140
-   },
-   "2": {
-    "checks": {
-     "sleep": true,
-     "bg": true,
-     "walk": true,
-     "medPM": true
-    },
-    "fast": 122
-   },
-   "3": {
-    "checks": {
-     "bg": true,
-     "walk": true,
-     "walkL": true
-    },
-    "fast": 138
-   },
-   "4": {
-    "checks": {
-     "bg": true,
-     "medPM": true
-    },
-    "fast": 131
-   },
-   "5": {
-    "checks": {},
-    "fast": 126
-   },
-   "6": {
-    "checks": {},
-    "fast": 126
-   },
-   "7": {
-    "checks": {},
-    "fast": 140
-   },
-   "8": {
-    "checks": {},
-    "fast": 145
-   },
-   "9": {
-    "checks": {},
-    "fast": 129
-   },
-   "10": {
-    "checks": {},
-    "fast": 127
-   },
-   "11": {
-    "checks": {},
-    "fast": 112
-   },
-   "12": {
-    "checks": {},
-    "fast": 120
-   },
-   "14": {
-    "checks": {},
-    "fast": 120
-   },
-   "13": {
-    "fast": 138
-   }
+  "2026-12": {
+    "days": {
+      "1": {
+        "checks": {
+          "sleep": true,
+          "bg": true,
+          "walk": true,
+          "med": true,
+          "medPM": true
+        },
+        "fast": 140
+      },
+      "2": {
+        "checks": {
+          "sleep": true,
+          "bg": true,
+          "walk": true,
+          "medPM": true
+        },
+        "fast": 122
+      },
+      "3": {
+        "checks": {
+          "bg": true,
+          "walk": true,
+          "walkL": true
+        },
+        "fast": 138
+      },
+      "4": {
+        "checks": {
+          "bg": true,
+          "medPM": true
+        },
+        "fast": 131
+      },
+      "5": {
+        "checks": {},
+        "fast": 126
+      },
+      "6": {
+        "checks": {},
+        "fast": 126
+      },
+      "7": {
+        "checks": {},
+        "fast": 140
+      },
+      "8": {
+        "checks": {},
+        "fast": 145
+      },
+      "9": {
+        "checks": {},
+        "fast": 129
+      },
+      "10": {
+        "checks": {},
+        "fast": 127
+      },
+      "11": {
+        "checks": {},
+        "fast": 112
+      },
+      "12": {
+        "checks": {},
+        "fast": 120
+      },
+      "14": {
+        "checks": {},
+        "fast": 120
+      },
+      "13": {
+        "fast": 138
+      },
+      "15": {
+        "fast": 137
+      }
+    }
+  },
+  "2026-11": {
+    "days": {
+      "9": {
+        "checks": {},
+        "fast": 124
+      },
+      "10": {
+        "checks": {},
+        "fast": 128
+      },
+      "11": {
+        "checks": {},
+        "fast": 126
+      },
+      "12": {
+        "checks": {
+          "sweet": true
+        },
+        "fast": 126
+      },
+      "13": {
+        "checks": {},
+        "fast": 131
+      },
+      "14": {
+        "checks": {},
+        "fast": 145
+      },
+      "15": {
+        "checks": {}
+      },
+      "16": {
+        "checks": {},
+        "fast": 139
+      },
+      "17": {
+        "checks": {},
+        "fast": 139
+      },
+      "18": {
+        "checks": {},
+        "fast": 145
+      },
+      "19": {
+        "checks": {},
+        "fast": 133
+      },
+      "20": {
+        "checks": {},
+        "fast": 136
+      },
+      "21": {
+        "checks": {}
+      },
+      "22": {
+        "checks": {},
+        "fast": 112
+      },
+      "23": {
+        "checks": {},
+        "fast": 135
+      },
+      "24": {
+        "checks": {},
+        "fast": 127
+      },
+      "25": {
+        "checks": {},
+        "fast": 119
+      },
+      "26": {
+        "checks": {},
+        "fast": 116
+      },
+      "27": {
+        "checks": {
+          "bg": true
+        },
+        "fast": 113
+      },
+      "28": {
+        "checks": {
+          "med": true,
+          "medPM": true,
+          "walkL": true
+        },
+        "fast": 135
+      },
+      "29": {
+        "checks": {
+          "bg": true
+        },
+        "fast": 147
+      },
+      "30": {
+        "checks": {},
+        "fast": 123
+      }
+    }
   }
- },
- "2026-11": {
-  "days": {
-   "9": {
-    "checks": {},
-    "fast": 124
-   },
-   "10": {
-    "checks": {},
-    "fast": 128
-   },
-   "11": {
-    "checks": {},
-    "fast": 126
-   },
-   "12": {
-    "checks": {
-     "sweet": true
-    },
-    "fast": 126
-   },
-   "13": {
-    "checks": {},
-    "fast": 131
-   },
-   "14": {
-    "checks": {},
-    "fast": 145
-   },
-   "15": {
-    "checks": {}
-   },
-   "16": {
-    "checks": {},
-    "fast": 139
-   },
-   "17": {
-    "checks": {},
-    "fast": 139
-   },
-   "18": {
-    "checks": {},
-    "fast": 145
-   },
-   "19": {
-    "checks": {},
-    "fast": 133
-   },
-   "20": {
-    "checks": {},
-    "fast": 136
-   },
-   "21": {
-    "checks": {}
-   },
-   "22": {
-    "checks": {},
-    "fast": 112
-   },
-   "23": {
-    "checks": {},
-    "fast": 135
-   },
-   "24": {
-    "checks": {},
-    "fast": 127
-   },
-   "25": {
-    "checks": {},
-    "fast": 119
-   },
-   "26": {
-    "checks": {},
-    "fast": 116
-   },
-   "27": {
-    "checks": {
-     "bg": true
-    },
-    "fast": 113
-   },
-   "28": {
-    "checks": {
-     "med": true,
-     "medPM": true,
-     "walkL": true
-    },
-    "fast": 135
-   },
-   "29": {
-    "checks": {
-     "bg": true
-    },
-    "fast": 147
-   },
-   "30": {
-    "checks": {},
-    "fast": 123
-   }
-  }
- }
 }
