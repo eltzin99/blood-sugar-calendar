@@ -50,14 +50,15 @@ h1{font-size:1.7rem;font-weight:700;letter-spacing:-0.02em;margin:0;line-height:
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:6px;text-align:center;font-size:.78rem;color:var(--muted)}
 .week div:first-child{color:var(--warn)}
 .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
-.cell{position:relative;aspect-ratio:1/1.15;border-radius:12px;background:var(--surface);border:none;padding:0;
-  overflow:hidden;cursor:pointer;color:var(--ink);font:inherit}
-.cell .liq{position:absolute;left:0;right:0;bottom:0;background:var(--fill-soft);transition:height .35s ease}
-.cell.full .liq{background:var(--fill)}
-.cell .num{position:relative;z-index:1;display:block;padding:6px 0 0;font-size:.95rem;font-weight:600}
-.cell.full .num{color:#fff}
-.cell .cnt{position:absolute;z-index:1;bottom:5px;left:0;right:0;font-size:.66rem;color:var(--muted)}
-.cell.full .cnt{color:rgba(255,255,255,.9)}
+.cell{position:relative;aspect-ratio:1/1.15;border-radius:12px;background:var(--surface);border:none;padding:4px 2px;
+  overflow:hidden;cursor:pointer;color:var(--ink);font:inherit;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.cell .num{display:block;font-size:.7rem;font-weight:600;color:var(--muted);line-height:1;font-variant-numeric:tabular-nums}
+.cell .num.solo{font-size:.95rem;color:var(--ink)}
+.cell .bg{display:block;font-size:1.02rem;font-weight:700;letter-spacing:-0.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.cell .bg.good{color:var(--fill)}
+.cell .bg.mid{color:var(--warn)}
+.cell .bg.high{color:#C2453A}
 .cell.today{box-shadow:inset 0 0 0 2px var(--today)}
 .cell.future{opacity:.4;cursor:default}
 .cell.blank{background:transparent;cursor:default}
@@ -147,7 +148,7 @@ h1{font-size:1.7rem;font-weight:700;letter-spacing:-0.02em;margin:0;line-height:
     <h1 id="title">2026년 10월</h1>
     <button class="navbtn" id="next" aria-label="다음 달">›</button>
   </header>
-  <p class="sub">하루 9가지를 채우면 칸이 가득 차요.</p>
+  <p class="sub">그날의 공복혈당이 달력 칸에 바로 보여요.</p>
 
   <div class="stats">
     <div class="stat"><b id="rate">0%</b><span>이번 달 달성률</span></div>
@@ -155,16 +156,12 @@ h1{font-size:1.7rem;font-weight:700;letter-spacing:-0.02em;margin:0;line-height:
     <div class="stat"><b id="streak">0일</b><span>연속 7개 이상</span></div>
   </div>
 
-  <section class="reward" id="reward" aria-live="polite">
-    <div class="rw-head"><span class="rw-ic">🍜</span><div><b id="rwTitle">주말 라면 보상</b><small id="rwSub">평일 5일 중 4일, 하루 7개 이상 지키면 주말에 라면 1개!</small></div></div>
-    <div class="rw-dots" id="rwDots"></div>
-  </section>
-
   <div class="week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
   <div class="grid" id="grid"></div>
   <div class="legend">
-    <span><i style="background:var(--fill-soft)"></i>진행 중</span>
-    <span><i style="background:var(--fill)"></i>모두 완료</span>
+    <span><i style="background:var(--fill)"></i>130 이하</span>
+    <span><i style="background:var(--warn)"></i>131~160</span>
+    <span><i style="background:#C2453A"></i>160 초과</span>
     <span><i style="box-shadow:inset 0 0 0 2px var(--today)"></i>오늘</span>
   </div>
 
@@ -304,17 +301,20 @@ function render(){
     const c = doneCount(md.days[d]);
     if(!future){ pastDays++; sumDone += c; if(c===N) fullDays++; }
     const btn = document.createElement("button");
-    btn.className = "cell" + (k===todayKey?" today":"") + (future?" future":"") + (c===N?" full":"");
-    btn.setAttribute("aria-label", (view.m+1)+"월 "+d+"일, "+c+"개 완료");
-    btn.innerHTML = '<div class="liq" style="height:'+(c/N*100)+'%"></div><span class="num">'+d+'</span>'+
-      (c>0 && c<N ? '<span class="cnt">'+c+'/'+N+'</span>' : (c===N?'<span class="cnt">완료</span>':''));
+    btn.className = "cell" + (k===todayKey?" today":"") + (future?" future":"");
+    const dayData = md.days[d];
+    const bg = dayData ? validBg(dayData.fast) : null;
+    const bgCls = bg==null ? "" : (bg<=130 ? "good" : (bg<=160 ? "mid" : "high"));
+    btn.setAttribute("aria-label", (view.m+1)+"월 "+d+"일"+(bg!=null?", 공복혈당 "+bg:""));
+    btn.innerHTML = bg!=null
+      ? '<span class="num">'+d+'</span><span class="bg '+bgCls+'">'+bg+'</span>'
+      : '<span class="num solo">'+d+'</span>';
     if(future) btn.disabled = true; else btn.onclick = ()=>openSheet(d);
     grid.appendChild(btn);
   }
   document.getElementById("rate").textContent = pastDays ? Math.round(sumDone/(pastDays*N)*100)+"%" : "–";
   document.getElementById("full").textContent = fullDays+"일";
   document.getElementById("streak").textContent = streak()+"일";
-  renderReward();
   renderA1c();
 
   const isThisMonth = view.y===now.getFullYear() && view.m===now.getMonth();
@@ -330,38 +330,6 @@ function streak(){
   if(!ok(d)) d.setDate(d.getDate()-1);
   for(let i=0;i<400;i++){ if(ok(d)){ s++; d.setDate(d.getDate()-1);} else break; }
   return s;
-}
-
-/* ---------- weekend ramen reward ---------- */
-function renderReward(){
-  const dow = now.getDay();
-  const mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - ((dow+6)%7));
-  let good=0, passed=0, html="";
-  for(let i=0;i<5;i++){
-    const x = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate()+i);
-    const k = ymd(x); let cls="";
-    if(k <= todayKey){
-      const key = ym(x.getFullYear(), x.getMonth()); if(!months[key]) loadLocal(key);
-      const dd = months[key] && months[key].days[x.getDate()];
-      if(doneCount(dd) >= GOAL){ good++; cls="ok"; } else if(k < todayKey){ cls="miss"; }
-      passed++;
-    }
-    html += '<div class="rw-dot '+cls+'"><i></i>'+"월화수목금"[i]+'</div>';
-  }
-  document.getElementById("rwDots").innerHTML = html;
-  const box = document.getElementById("reward"), t = document.getElementById("rwTitle"), s = document.getElementById("rwSub");
-  const missed = [...document.querySelectorAll(".rw-dot.miss")].length;
-  if(good >= NEED){
-    box.classList.add("won");
-    t.textContent = "주말 라면 1개 획득!";
-    s.textContent = "이번 주 정말 잘했어요. 먹고 나서 꼭 걷기 잊지 마세요.";
-  } else {
-    box.classList.remove("won");
-    t.textContent = "주말 라면 보상 · "+good+" / "+NEED+"일";
-    s.textContent = (missed > 5-NEED)
-      ? "이번 주는 아쉽지만, 다음 주에 다시 도전해요!"
-      : "평일 5일 중 "+NEED+"일, 하루 "+GOAL+"개 이상 지키면 주말에 라면 1개!";
-  }
 }
 
 /* ---------- 예상 당화혈색소 (HbA1c) ---------- */
