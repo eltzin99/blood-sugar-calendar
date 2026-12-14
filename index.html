@@ -673,6 +673,41 @@ setBk("백업 파일은 이 브라우저의 기록 전체를 담아요.", "");
     setSync("이 기기에 저장됨");
   }catch(e){ setSync("이 기기에 저장됨"); }
 })();
+
+/* ---------- 서버 기록 읽어오기 (data/records.json, 비어 있는 칸만 채움) ---------- */
+(async ()=>{
+  try{
+    const res = await fetch("./data/records.json?t=" + Date.now(), {cache: "no-store"});
+    if(!res.ok) return;
+    const remote = await res.json();
+    if(!remote || typeof remote !== "object") return;
+    let changed = false;
+    Object.keys(remote).forEach(key=>{
+      if(!/^\d{4}-\d{2}$/.test(key)) return;
+      const block = remote[key] || {};
+      const rdays = block.days || block;
+      if(!rdays || typeof rdays !== "object") return;
+      loadLocal(key);
+      const md = monthData(key);
+      Object.keys(rdays).forEach(dn=>{
+        const src = rdays[dn] || {};
+        const tgt = dayData(key, dn);
+        const f = validBg(src.fast);
+        if(f != null && validBg(tgt.fast) == null){ tgt.fast = f; changed = true; }
+        const p = validBg(src.post);
+        if(p != null && validBg(tgt.post) == null){ tgt.post = p; changed = true; }
+        if(src.checks && typeof src.checks === "object"){
+          tgt.checks = tgt.checks || {};
+          Object.keys(src.checks).forEach(id=>{
+            if(src.checks[id] && !tgt.checks[id]){ tgt.checks[id] = true; changed = true; }
+          });
+        }
+      });
+      if(changed) lsSet("dangcheck:" + key, months[key]);
+    });
+    if(changed) render();
+  }catch(e){}
+})();
 </script>
 </body>
 </html>
